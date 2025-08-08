@@ -1,0 +1,154 @@
+<!-- templates/index.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suspender Anonymous Messages</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            min-height: 100px;
+            margin-bottom: 10px;
+            resize: vertical;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .message {
+            background-color: #f9f9f9;
+            border-left: 4px solid #4CAF50;
+            padding: 10px 15px;
+            margin: 10px 0;
+            border-radius: 0 4px 4px 0;
+        }
+        .timestamp {
+            color: #777;
+            font-size: 0.8em;
+            text-align: right;
+        }
+        .share-link {
+            margin-top: 20px;
+            padding: 10px;
+            background-color: #e9f7ef;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Anonymous Messages</h1>
+        
+        <div id="messageForm">
+            <textarea id="messageInput" placeholder="Type your anonymous message here..."></textarea>
+            <button id="sendButton">Send Anonymously</button>
+        </div>
+        
+        <div class="share-link">
+            <p>Share this link for others to send you anonymous messages:</p>
+            <input type="text" id="shareLink" value="" readonly style="width: 100%; padding: 5px;">
+        </div>
+        
+        <h2>Received Messages</h2>
+        <div id="messagesContainer"></div>
+    </div>
+
+    <script>
+        // Set the share link to the current URL
+        document.getElementById('shareLink').value = window.location.href;
+        
+        // Function to load messages
+        function loadMessages() {
+            fetch('/messages')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const container = document.getElementById('messagesContainer');
+                        container.innerHTML = '';
+                        
+                        if (data.messages.length === 0) {
+                            container.innerHTML = '<p>No messages yet.</p>';
+                            return;
+                        }
+                        
+                        data.messages.forEach(msg => {
+                            const messageDiv = document.createElement('div');
+                            messageDiv.className = 'message';
+                            messageDiv.innerHTML = `
+                                <p>${msg.content}</p>
+                                <div class="timestamp">${msg.timestamp}</div>
+                            `;
+                            container.appendChild(messageDiv);
+                        });
+                    } else {
+                        console.error('Error loading messages:', data.error);
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+        }
+        
+        // Send message
+        document.getElementById('sendButton').addEventListener('click', () => {
+            const message = document.getElementById('messageInput').value.trim();
+            
+            if (!message) {
+                alert('Please enter a message');
+                return;
+            }
+            
+            fetch('/send', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ message: message })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById('messageInput').value = '';
+                    loadMessages();
+                } else {
+                    alert('Error sending message: ' + (data.error || 'Unknown error'));
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error sending message');
+            });
+        });
+        
+        // Load messages on page load
+        loadMessages();
+    </script>
+</body>
+</html>
